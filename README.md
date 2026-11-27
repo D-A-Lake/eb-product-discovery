@@ -103,8 +103,8 @@ docs/TRADEOFFS.md                Part 3: trade-offs and notes
 ## Assumptions and what is mocked
 
 - **Fictional data.** The seeded generator (`seed = 42`) produces about 3,000 products and 10,000+ SKUs, deterministic on every run. Four product types (antibodies, proteins, ELISA kits, small molecules), each with its own attributes.
-- **Subsidiary = sales channel.** *Assumption:* each subsidiary maps to a Medusa sales channel. Assortment, price and stock are per subsidiary.
-- **Price and stock are mock functions** (deterministic hash per SKU and subsidiary, with a small artificial latency). *Assumption:* in production they come from Medusa. They are never indexed or put in shared caches.
+- **Subsidiary = sales channel.** Each subsidiary maps to a Medusa sales channel (this fits the Medusa v2 docs: channels scope product availability, stock locations and publishable keys). *Assumption:* that is how Europa Biosite has set it up.
+- **Price and stock are mock functions** (deterministic hash per SKU and subsidiary, with a small artificial latency). *Assumption:* in production they come from Medusa (the Pricing module picks a price from key-value rules such as currency and region, and price lists; it has no sales-channel rule of its own). They are never indexed or put in shared caches.
 - **PIM, Medusa, Payload, queue and indexer are not built.** The generator stands in for the PIM, the in-memory service for the search engine, and the revalidate endpoint for a PIM webhook.
 - **Canonical URLs are path-based** (`/cambridge/p/...`). With real domains, `publicUrl()` in `src/lib/site.ts` is the single place to change.
 - **The 404 check in `proxy.ts` uses the in-memory service.** In production that would be a very fast key-value lookup.
