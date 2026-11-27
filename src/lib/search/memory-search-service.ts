@@ -7,7 +7,7 @@ const tokenise = (text: string) => text.toLowerCase().split(/[^a-z0-9]+/).filter
 
 // Field weights: a hit on the target (e.g. "EGFR") beats a hit in the name,
 // which beats a hit in an attribute value.
-const WEIGHT = { target: 3, name: 2, other: 1 };
+const WEIGHT = { catalogue: 4, target: 3, name: 2, other: 1 };
 
 /** Values of one attribute for a product. "type" is treated like an attribute. */
 function valuesOf(product: Product, key: string): string[] {
@@ -32,7 +32,13 @@ export class MemorySearchService implements SearchService {
       for (const values of Object.values(p.attributes)) this.indexText(position, values.flatMap(tokenise), WEIGHT.other);
 
       // Every variant's number points at the parent product.
-      for (const v of p.variants) this.catalogueNumbers.set(normaliseCatalogueNumber(v.catalogueNumber), { position, sku: v.sku });
+      for (const v of p.variants) {
+        const normalised = normaliseCatalogueNumber(v.catalogueNumber);
+        this.catalogueNumbers.set(normalised, { position, sku: v.sku });
+        // Also a top-weight search term, so a pasted partial number ("HX1042", no pack
+        // size) ranks its product first through the normal prefix search.
+        this.indexText(position, [normalised.toLowerCase()], WEIGHT.catalogue);
+      }
       for (const c of p.channels) this.byChannel.set(c, [...(this.byChannel.get(c) ?? []), position]);
     });
   }

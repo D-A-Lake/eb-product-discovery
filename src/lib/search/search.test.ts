@@ -66,3 +66,12 @@ describe("disjunctive facets", () => {
     expect(res.total).toBe(1); // results still honour both filters
   });
 });
+
+describe("partial catalogue numbers", () => {
+  it("ranks the product first when the pack-size suffix is missing", async () => {
+    const product = products.find((p) => p.channels.includes("cambridge"))!;
+    const base = product.variants[0].catalogueNumber.split("-")[0]; // e.g. "HX1042"
+    const res = await service.search({ channel: "cambridge", q: base });
+    expect(res.hits[0].id).toBe(product.id);
+  });
+});
