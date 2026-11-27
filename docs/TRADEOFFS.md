@@ -9,7 +9,7 @@ Bullet notes to talk from. Anything about Europa Biosite's real systems is an **
 - **No ranking beyond field weights.** Target beats name beats attribute, plus catalogue numbers highest. No typo tolerance, stemming, synonyms or "did you mean". Relevance needs real search logs to tune, otherwise I am guessing.
 - **No price or stock in the index.** So no sort by price or "in stock only" filter. Deliberate (see ARCHITECTURE 2.3), but it is a real feature gap.
 - **Offset pagination, 24 per page.** Fine at PoC size, wrong at depth (see below).
-- **No variant-level assortment.** A subsidiary sells a product or not. In Medusa the product-to-channel link is at product level too (checked in the v2 docs); per-pack availability would come from inventory at the channel's stock locations. Real life may sell only some pack sizes, so I would index that as `variants[].channels` or a stock flag.
+- **No variant-level assortment.** A subsidiary sells a product or not. In Medusa the product-to-channel link is at product level too (checked in the v2 docs). A variant's availability in a storefront is decided by its `stocked_quantity` at the stock location linked to that storefront's sales channel, and only if the variant has `manage_inventory` on (off by default; when off, Medusa always treats the variant as in stock). `allow_backorder` is per variant, not per channel. So "this subsidiary does not sell this pack size" and "sold out" look the same unless modelled separately. Real life may sell only some pack sizes, so I would index `variants[].channels` fed from a deliberate source (a custom link or the PIM), not inferred from stock.
 - **No auth, customer groups, basket or checkout.** Out of scope. `customerGroup` is in the pricing signature so contract pricing has a place to go.
 - **No Playwright suite.** Unit tests cover the logic that matters. I checked routes by hand and with `curl` (status codes, headers, JSON-LD). An end-to-end test would be the first addition.
 - **No translations or locale routing.** Currency and number formats follow the subsidiary, text is English only.
@@ -68,5 +68,6 @@ First, confirm which: the brief says SKUs, I have also heard products (roughly 3
 - Do subsidiaries need their own frontend code, or only their own domain and branding?
 - Which PIM, and does it emit change events or only offer an API and exports?
 - Does Medusa own assortment, or does the ERP? Is there per-customer contract pricing today?
+- Do subsidiaries ever sell only some pack sizes of a product, and who decides? (In Medusa that is stock-driven per channel, so "not sold here" and "sold out" can be confused.) Is inventory tracked in Medusa (`manage_inventory` on) or in an ERP?
 - Which languages must product content support, and who translates?
 - Which cloud are they on, and what is the existing search or Elasticsearch experience in the team?
