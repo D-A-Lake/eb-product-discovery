@@ -47,14 +47,18 @@ async function Results({ params, searchParams }: PageProps<"/[subsidiary]/search
 
   return (
     <div className="grid gap-6 md:grid-cols-[16rem_1fr]">
-      <aside>
+      {/* On a phone the results come first and filters follow (order-2); on desktop filters sit on the left. */}
+      <aside id="filters" className="order-2 md:order-1">
         <FacetList facets={result.facets} state={state} subsidiary={subsidiary} />
       </aside>
-      <section>
+      <section className="order-1 md:order-2">
         <h1 className="text-xl font-bold">
           {result.total} {result.total === 1 ? "product" : "products"}
           {state.q && <> for “{state.q}”</>}
         </h1>
+        <a href="#filters" className="mt-1 inline-block text-sm text-blue-800 underline md:hidden">
+          Filter results ↓
+        </a>
         {result.total === 0 ? (
           <p className="mt-4 text-slate-600">No products found. Try a shorter query or remove a filter.</p>
         ) : (
