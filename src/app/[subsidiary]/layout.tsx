@@ -1,15 +1,20 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { SearchBox } from "@/components/search-box";
 import { SUBSIDIARIES, SUBSIDIARY_IDS, isSubsidiaryId } from "@/lib/subsidiaries";
-import type { SubsidiaryId } from "@/lib/types";
 
 // The three subsidiaries are known at build time. Anything else 404s below.
 export function generateStaticParams() {
   return SUBSIDIARY_IDS.map((subsidiary) => ({ subsidiary }));
 }
 
-function Header({ subsidiary }: { subsidiary: SubsidiaryId }) {
+// `params` is awaited inside <Suspense>, as the bundled ISR docs recommend, so the
+// layout can be part of the static app shell. An unknown subsidiary never gets this
+// far: proxy.ts answers 404 first (notFound() here is only a safety net).
+async function Header({ params }: { params: Promise<{ subsidiary: string }> }) {
+  const { subsidiary } = await params;
+  if (!isSubsidiaryId(subsidiary)) notFound();
   const info = SUBSIDIARIES[subsidiary];
   return (
     <header className="border-b border-slate-200 bg-slate-50">
@@ -25,13 +30,12 @@ function Header({ subsidiary }: { subsidiary: SubsidiaryId }) {
   );
 }
 
-// Awaited before any Suspense so an unknown subsidiary gets a real HTTP 404.
-export default async function SubsidiaryLayout({ children, params }: LayoutProps<"/[subsidiary]">) {
-  const { subsidiary } = await params;
-  if (!isSubsidiaryId(subsidiary)) notFound();
+export default function SubsidiaryLayout({ children, params }: LayoutProps<"/[subsidiary]">) {
   return (
     <>
-      <Header subsidiary={subsidiary} />
+      <Suspense fallback={<div className="h-16 border-b border-slate-200 bg-slate-50" />}>
+        <Header params={params} />
+      </Suspense>
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
     </>
   );

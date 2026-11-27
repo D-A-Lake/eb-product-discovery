@@ -32,11 +32,12 @@ export async function generateMetadata({ params }: PageProps<"/[subsidiary]/p/[s
   };
 }
 
-// params are awaited OUTSIDE <Suspense> on purpose: the product content (name,
-// attributes, description) is then part of the first HTML, not behind a fallback.
-// The real HTTP 404 for unknown/unsold products comes from proxy.ts; the notFound()
-// calls below are only a safety net (they give 200 + noindex, never an error).
-export default async function ProductPage({ params, searchParams }: PageProps<"/[subsidiary]/p/[slug]">) {
+// `params` is awaited inside <Suspense> (see the bundled ISR docs): an unlisted product
+// can then be served as an instant app shell and upgraded once its content resolves.
+// The real HTTP 404 for unknown/unsold products comes from proxy.ts, because a
+// notFound() here runs after the shell has been sent with a 200. The notFound() calls
+// below are only a safety net (200 + noindex, never an error).
+async function Product({ params, searchParams }: PageProps<"/[subsidiary]/p/[slug]">) {
   const { subsidiary, slug } = await params;
   if (!isSubsidiaryId(subsidiary)) notFound();
 
@@ -79,5 +80,13 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
         <OfferPanel product={product} subsidiary={subsidiary} searchParams={searchParams} />
       </Suspense>
     </article>
+  );
+}
+
+export default function ProductPage(props: PageProps<"/[subsidiary]/p/[slug]">) {
+  return (
+    <Suspense fallback={<div className="h-64 animate-pulse rounded bg-slate-100" aria-label="Loading product" />}>
+      <Product {...props} />
+    </Suspense>
   );
 }
