@@ -39,7 +39,12 @@ export class MemorySearchService implements SearchService {
         // size) ranks its product first through the normal prefix search.
         this.indexText(position, [normalised.toLowerCase()], WEIGHT.catalogue);
       }
-      for (const c of p.channels) this.byChannel.set(c, [...(this.byChannel.get(c) ?? []), position]);
+      for (const c of p.channels) {
+        // push, not spread: copying the array per product made index build O(n^2)
+        const positions = this.byChannel.get(c) ?? [];
+        positions.push(position);
+        this.byChannel.set(c, positions);
+      }
     });
   }
 
