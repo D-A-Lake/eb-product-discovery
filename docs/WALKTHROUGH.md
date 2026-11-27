@@ -26,7 +26,7 @@ Nothing in here is for the reviewers. It is a script, a map of the code and like
 - Say why: "The index document is one per product with variants inside. That makes grouping free, makes facet counts per product correct, and keeps document count to the product count."
 
 **3:30 to 5:30. Catalogue numbers.**
-- Paste `tl 1001-100ug` into the search box. It jumps straight to the product with **100UG** selected.
+- Paste `tl 1001-100ug` into the search box. It jumps straight to the product with **100 µg** selected.
 - "Scientists paste numbers from papers and emails: wrong case, spaces, en dashes. I normalise to uppercase letters and digits and do an exact match, so they never see a list for a number they already know."
 - Then search `TL1001` (no pack size): that product ranks first.
 - Then show the Nordic case: the same number on `/nordic/search` does **not** jump, because Nordic does not sell it. "Assortment is applied before everything else."
@@ -38,7 +38,8 @@ Nothing in here is for the reviewers. It is a script, a map of the code and like
 - View source (or inspect) a facet link: `rel="nofollow"`. "Millions of filter combinations; crawlers should not spend budget there. Search pages are `noindex` and canonical to the unfiltered page."
 
 **8:00 to 11:00. Product page, subsidiary-specific.**
-- Open the product page. Click 100UG, 400UG: URL changes `?variant=`, one canonical per product.
+- Open the product page. Click 100 µg, 400 µg: URL changes `?variant=`, one canonical per product.
+- Point at the **Per unit** column: "Each variant is a fixed pack with a structured amount and unit, so I can show price per mg (or per test for kits). Bigger packs cost more in total but less per unit." Be ready to say what it does *not* cover: selling by the gram and compound packs (see TRADEOFFS).
 - Switch to `/biomol/p/...`: EUR prices and different stock. Then `/nordic/p/...`: **404**. "Nordic does not sell it, and a real 404, not a soft one."
 - View source: canonical, **hreflang for Cambridge and Biomol only**, and the JSON-LD `ProductGroup` with a `Product` per pack (sku, mpn = supplier catalogue number, offer).
 - Explain caching in two sentences: "Shared content is `use cache` keyed by slug and tagged, one entry serves every subsidiary. Price, stock and the selector are uncached and stream in behind Suspense. A subsidiary's price can never leak into a shared cache."
@@ -67,7 +68,8 @@ Nothing in here is for the reviewers. It is a script, a map of the code and like
 - `AGENTS.md`: written by `next dev`; points tools at the bundled docs. Safe to delete.
 
 **Domain (`src/lib`)**
-- `types.ts`: `Product` (variants nested, `channels` array), `Variant`, `Subsidiary`. The shape is chosen to match the index document.
+- `types.ts`: `Product` (variants nested, `channels` array), `Variant` (a fixed pack with a display label plus structured `amount` and `unit`), `Subsidiary`. The shape is chosen to match the index document.
+- `units.ts`: `unitPrice()`: price per mg (mass is normalised) or per test (kits). Never converts between mass and count.
 - `subsidiaries.ts`: the three subsidiaries, each treated as a sales channel (assumption), with a mapped host.
 - `catalogue/attributes.ts`: the **attribute registry**: which attributes each product type has. Drives data generation *and* which facets show.
 - `catalogue/generate.ts`: seeded generator (mulberry32 PRNG, no `Math.random`). Same seed, same data. Names, catalogue numbers, 2 to 5 variants, per-subsidiary assortment.
@@ -137,6 +139,7 @@ I assumed one codebase and one deployment serving all domains: the brief says "c
 - **"What is the weakest part of your PoC?"** Ranking is crude (field weights only, no typo tolerance), the 404 lookup and search are in-process, price and stock are mocks, and the catalogue-number jump is a client-side redirect inside a streamed page.
 - **"Why `use cache` and not ISR with `revalidate`?"** It is the current Next.js model: the cache is on the function, tagged, and invalidated with `revalidateTag(tag, 'max')`. Dynamic parts are explicit Suspense holes. `cacheLife('days')` is a starting point; the webhook does the real invalidation.
 - **"Can each store choose which variants it accepts in Medusa?"** Not directly, as far as the v2 docs show. The explicit assortment link is per product. A variant's availability in a storefront comes from its stock at the stock location linked to the channel (only when `manage_inventory` is on; off means always in stock), and `allow_backorder` is per variant, not per channel. So "not sold here" and "sold out" can look identical. For per-store pack-size assortment I would use a deliberate source (custom link or PIM) and index it as `variants[].channels`. I would ask how often it actually happens.
+- **"How would you handle products sold by the gram, or boxes of sheets of tablets?"** I separate three axes: what the pack is, how it is described (language), and who sells it (assortment). The PoC models fixed packs only, with a structured amount and unit. By-weight selling is a different model: in Medusa, cart quantities must be whole numbers, and fractional quantities apply to inventory levels, reservations and inventory kits, so it would be a variant linked to its inventory item with a decimal `required_quantity`, or a fixed set of pack variants (I have not read the full guides). Compound packs need a pack hierarchy (outer pack, inner unit, units per pack). I would first ask how common each is and whether the PIM stores structured units.
 - **"Why TypeScript 5.9 and not the latest?"** `typescript-eslint` did not support TS 7 yet. Pinned deliberately.
 
 ## Stories from building it (good answers to "tell me about a problem")

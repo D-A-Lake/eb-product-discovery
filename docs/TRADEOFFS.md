@@ -9,6 +9,11 @@ Bullet notes to talk from. Anything about Europa Biosite's real systems is an **
 - **No ranking beyond field weights.** Target beats name beats attribute, plus catalogue numbers highest. No typo tolerance, stemming, synonyms or "did you mean". Relevance needs real search logs to tune, otherwise I am guessing.
 - **No price or stock in the index.** So no sort by price or "in stock only" filter. Deliberate (see ARCHITECTURE 2.3), but it is a real feature gap.
 - **Offset pagination, 24 per page.** Fine at PoC size, wrong at depth (see below).
+- **Units of measure are only half modelled.** A variant is one **fixed pack** with a structured `amount` and `unit` (µg, mg, g, or a count of tests) plus a display label, so the product page can show price per mg or per test. I deliberately did not build:
+  - **Variable-quantity selling** (by the gram, by the metre), where the customer chooses the amount. Medusa's docs describe fractional quantities (since v2.20.0) only for inventory levels, reservations and inventory kit items, and warn that "cart line item quantities must still be whole numbers". So by-weight selling would go through a variant linked to its inventory item with a decimal `required_quantity`, or a fixed set of pack variants. I have not read the full guides, so confirm before relying on it.
+  - **Compound packs** such as a box of sheets of tablets (a box of 10 sheets of 10 tablets). That needs a pack hierarchy (outer pack, inner unit, units per pack), or Medusa's inventory kits.
+  - **Unit conversion beyond mass and count** (volume, concentration), and **tiered or volume pricing**.
+  - Why the line is here: size, language and assortment are three separate axes (what the pack is, how it is described, who sells it). Mixing them is how variant models go wrong.
 - **No variant-level assortment.** A subsidiary sells a product or not. In Medusa the product-to-channel link is at product level too (checked in the v2 docs). A variant's availability in a storefront is decided by its `stocked_quantity` at the stock location linked to that storefront's sales channel, and only if the variant has `manage_inventory` on (off by default; when off, Medusa always treats the variant as in stock). `allow_backorder` is per variant, not per channel. So "this subsidiary does not sell this pack size" and "sold out" look the same unless modelled separately. Real life may sell only some pack sizes, so I would index `variants[].channels` fed from a deliberate source (a custom link or the PIM), not inferred from stock.
 - **No auth, customer groups, basket or checkout.** Out of scope. `customerGroup` is in the pricing signature so contract pricing has a place to go.
 - **No Playwright suite.** Unit tests cover the logic that matters. I checked routes by hand and with `curl` (status codes, headers, JSON-LD). An end-to-end test would be the first addition.
@@ -68,6 +73,7 @@ First, confirm which: the brief says SKUs, I have also heard products (roughly 3
 - Do subsidiaries need their own frontend code, or only their own domain and branding?
 - Which PIM, and does it emit change events or only offer an API and exports?
 - Does Medusa own assortment, or does the ERP? Is there per-customer contract pricing today?
+- Are any products sold by variable quantity (by weight or length), or only in fixed packs? Are there compound packs (boxes of sheets of tablets)? Does the PIM hold structured units (amount plus unit) or free text like "100ug"?
 - Do subsidiaries ever sell only some pack sizes of a product, and who decides? (In Medusa that is stock-driven per channel, so "not sold here" and "sold out" can be confused.) Is inventory tracked in Medusa (`manage_inventory` on) or in an ERP?
 - Which languages must product content support, and who translates?
 - Which cloud are they on, and what is the existing search or Elasticsearch experience in the team?

@@ -20,7 +20,7 @@ Other commands:
 ```bash
 pnpm typecheck      # next typegen + tsc
 pnpm lint
-pnpm test           # Vitest, ~21 short tests
+pnpm test           # Vitest, ~26 short tests
 pnpm build && pnpm start   # production build. Use this to see real caching behaviour.
 pnpm bench          # local benchmark of the in-memory search at 3k / 30k / 100k products
 ```
@@ -39,7 +39,7 @@ Optional environment variables (all have defaults):
 1. **Search** (`/[subsidiary]/search?q=...`): one card per *product* ("4 pack sizes from £X"), never one per variant. Only that subsidiary's assortment appears. Text search covers name, target and attributes.
 2. **Catalogue-number lookup**: scientists paste numbers from papers and emails in every format (`tl 1001-100ug`, `TL1001–100UG`). Numbers are normalised (uppercase, letters and digits only) and an exact match jumps straight to the product with that pack size selected. A partial number ranks its product first.
 3. **Product-type facets** with **disjunctive counts** (each facet ignores its own selection, so you can always widen it). Attribute facets appear when the results are a single product type. Every filter is in the URL.
-4. **Product page** (`/[subsidiary]/p/[slug]`): one URL per product with a variant selector (`?variant=`). Shared content is cached by slug and tag. Price, stock and the selector stream in separately, uncached, per subsidiary.
+4. **Product page** (`/[subsidiary]/p/[slug]`): one URL per product with a variant selector (`?variant=`). Shared content is cached by slug and tag. Price, stock and the selector stream in separately, uncached, per subsidiary. Each pack has a structured amount and unit, so the page also shows price per mg or per test and bigger packs can be compared.
 5. **Technical SEO**: canonical per product, hreflang only for subsidiaries that sell it, `ProductGroup` JSON-LD with `hasVariant` (SKU, mpn, offer; `<` escaped), search pages `noindex` and canonical to the unfiltered URL, facet and variant links `rel="nofollow"`.
 6. **Failure handling**: if pricing fails or is slow, the page renders with "Price on request".
 7. **Real 404s** for unknown subsidiaries and products a subsidiary does not sell (done in `src/proxy.ts`, see below).
@@ -53,9 +53,9 @@ Subsidiaries: `cambridge` (UK, GBP), `biomol` (DE, EUR), `nordic` (SE, SEK).
 |---|---|
 | `/cambridge/search?q=egfr` | Product cards, product-type facet only (mixed types) |
 | `/cambridge/search?q=egfr&type=antibody` | Antibody facets appear (host, reactivity, clonality...) with counts |
-| `/cambridge/search?q=tl%201001-100ug` | Jumps straight to the product with the 100UG variant selected |
+| `/cambridge/search?q=tl%201001-100ug` | Jumps straight to the product with the 100 µg variant selected |
 | `/cambridge/search?q=TL1001` | Partial catalogue number: that product ranks first |
-| `/cambridge/p/anti-akt1-antibody-1e8-unconjugated-p000002?variant=P000002-3` | Product page, 400UG pack selected, GBP prices |
+| `/cambridge/p/anti-akt1-antibody-1e8-unconjugated-p000002?variant=P000002-3` | Product page, 400 µg pack selected, GBP prices and price per mg |
 | `/biomol/p/anti-akt1-antibody-1e8-unconjugated-p000002` | Same product, EUR prices and different stock |
 | `/nordic/p/anti-akt1-antibody-1e8-unconjugated-p000002` | **404**: Nordic Biosite does not sell this product |
 | `...p000002?pricing=fail` | Pricing failure: page renders, "Price on request" and a notice |
@@ -86,6 +86,7 @@ src/lib/subsidiaries.ts          The three subsidiaries (each = one sales channe
 src/lib/catalogue/               Attribute registry, seeded generator, cached getProduct()
 src/lib/search/                  SearchService interface + in-memory implementation
 src/lib/commerce/pricing.ts      Price + stock per subsidiary, timeout, fallback
+src/lib/units.ts                 Unit price (per mg or per test) for fixed packs
 src/lib/seo.ts                   Canonical, hreflang, JSON-LD
 src/lib/search-url.ts            Search/filter state <-> URL
 src/proxy.ts                     Host -> subsidiary, and real 404s
@@ -106,6 +107,7 @@ docs/TRADEOFFS.md                Part 3: trade-offs and notes
 - **Subsidiary = sales channel.** Each subsidiary maps to a Medusa sales channel (this fits the Medusa v2 docs: channels scope product availability, stock locations and publishable keys). *Assumption:* that is how Europa Biosite has set it up.
 - **Price and stock are mock functions** (deterministic hash per SKU and subsidiary, with a small artificial latency). *Assumption:* in production they come from Medusa (the Pricing module picks a price from key-value rules such as currency and region, and price lists; it has no sales-channel rule of its own). They are never indexed or put in shared caches.
 - **PIM, Medusa, Payload, queue and indexer are not built.** The generator stands in for the PIM, the in-memory service for the search engine, and the revalidate endpoint for a PIM webhook.
+- **Variants are fixed packs.** Each has a display label plus a structured `amount` and `unit` (µg, mg, g or tests), which is what makes the per-unit price possible. Products sold by variable quantity (by the gram) and compound packs (a box of sheets of tablets) are **not** modelled; see `docs/TRADEOFFS.md`.
 - **Canonical URLs are path-based** (`/cambridge/p/...`). With real domains, `publicUrl()` in `src/lib/site.ts` is the single place to change.
 - **The 404 check in `proxy.ts` uses the in-memory service.** In production that would be a very fast key-value lookup.
 - **Scale.** The brief says about 15M SKUs. See `docs/ARCHITECTURE.md` and `docs/TRADEOFFS.md` for what changes at that size. `pnpm bench` shows where the in-memory approach stops being sensible.
