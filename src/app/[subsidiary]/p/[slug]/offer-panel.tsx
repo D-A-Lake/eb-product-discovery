@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { getOffers, parseFailureMode, type Offer } from "@/lib/commerce/pricing";
-import { AVAILABILITY_LABEL, formatPrice } from "@/lib/format";
+import { AVAILABILITY_LABEL, formatPrice, formatUnitPrice } from "@/lib/format";
 import { buildProductJsonLd, serialiseJsonLd } from "@/lib/seo";
+import { unitPrice } from "@/lib/units";
 import type { Product, SubsidiaryId } from "@/lib/types";
 
 /**
@@ -56,6 +57,8 @@ export async function OfferPanel({
             <th scope="col" className="py-1">Pack size</th>
             <th scope="col">Catalogue no.</th>
             <th scope="col">Price</th>
+            {/* Per-unit price lets packs of different sizes be compared. Hidden on phones to keep the table narrow. */}
+            <th scope="col" className="hidden sm:table-cell">Per unit</th>
             <th scope="col">Availability</th>
           </tr>
         </thead>
@@ -72,6 +75,9 @@ export async function OfferPanel({
                 </th>
                 <td className="font-mono">{v.catalogueNumber}</td>
                 <td>{price(offers.get(v.sku))}</td>
+                <td className="hidden sm:table-cell">
+                  {offers.get(v.sku) ? formatUnitPrice(unitPrice(v, offers.get(v.sku)!.price), offers.get(v.sku)!.currency, subsidiary) : "–"}
+                </td>
                 <td>{stock(offers.get(v.sku))}</td>
               </tr>
             );

@@ -7,8 +7,8 @@ const product: Product = {
   id: "P1", slug: "anti-x-p1", name: "Anti-X </script> antibody", type: "antibody", target: "X", supplier: "Helix Reagents",
   description: "d", attributes: {}, channels: ["cambridge", "biomol"],
   variants: [
-    { sku: "P1-1", catalogueNumber: "HX1-25UG", packSize: "25UG" },
-    { sku: "P1-2", catalogueNumber: "HX1-100UG", packSize: "100UG" },
+    { sku: "P1-1", catalogueNumber: "HX1-25UG", packSize: "25 µg", amount: 25, unit: "µg" },
+    { sku: "P1-2", catalogueNumber: "HX1-100UG", packSize: "100 µg", amount: 100, unit: "µg" },
   ],
 };
 

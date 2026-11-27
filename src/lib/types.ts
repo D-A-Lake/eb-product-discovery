@@ -14,11 +14,22 @@ export type ProductType = "antibody" | "protein" | "elisa" | "small-molecule";
 // One shape means facet counting needs no special cases.
 export type Attributes = Record<string, string[]>;
 
+// Units we can compare. "test" is a count (ELISA kits); the rest are mass.
+export type Unit = "µg" | "mg" | "g" | "test";
+
+// A variant is ONE FIXED PACK: "100 µg", "5 x 96 tests". Size and quantity are
+// kept as structured numbers (not just a label) so unit prices can be computed.
+// NOT modelled: products sold by variable quantity (by the gram, by the metre)
+// and compound packs (a box of sheets of tablets). See docs/TRADEOFFS.md.
 export interface Variant {
   sku: string;
   /** Supplier catalogue number exactly as printed, e.g. "KAB1042-100UG". */
   catalogueNumber: string;
+  /** Display label, e.g. "100 µg" or "2 x 96 tests". */
   packSize: string;
+  /** How much the pack contains, in `unit`. For "2 x 96 tests" this is 192. */
+  amount: number;
+  unit: Unit;
 }
 
 export interface Product {

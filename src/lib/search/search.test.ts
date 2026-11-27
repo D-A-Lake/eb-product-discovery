@@ -54,7 +54,7 @@ describe("disjunctive facets", () => {
     id: `T${i}`, slug: `t${i}`, name: `Anti-EGFR ${i}`, type: "antibody", target: "EGFR", supplier: "S",
     description: "", channels: ["cambridge"],
     attributes: { host: [host], clonality: [i === 0 ? "Monoclonal" : "Polyclonal"] },
-    variants: [{ sku: `T${i}-1`, catalogueNumber: `X${i}-1`, packSize: "1" }],
+    variants: [{ sku: `T${i}-1`, catalogueNumber: `X${i}-1`, packSize: "1 mg", amount: 1, unit: "mg" }],
   }));
   const small = new MemorySearchService(tiny);
 

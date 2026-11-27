@@ -1,6 +1,6 @@
 import { ATTRIBUTES, PRODUCT_TYPES } from "./attributes";
 import { SUBSIDIARY_IDS } from "../subsidiaries";
-import type { Attributes, Product, ProductType, SubsidiaryId, Variant } from "../types";
+import type { Attributes, Product, ProductType, SubsidiaryId, Unit, Variant } from "../types";
 
 // Deterministic mock "PIM": same seed => byte-identical catalogue on every run
 // and machine. That makes tests stable and demos repeatable. Math.random()
@@ -45,11 +45,31 @@ const SUPPLIERS: { name: string; prefix: string }[] = [
 ];
 
 // Pack sizes per type; a product gets the first 2..5 of its list.
-const PACK_SIZES: Record<ProductType, string[]> = {
-  antibody: ["25UG", "100UG", "400UG", "1MG", "5MG"],
-  protein: ["10UG", "50UG", "500UG", "1MG", "5MG"],
-  elisa: ["96T", "2X96T", "5X96T", "10X96T", "20X96T"],
-  "small-molecule": ["5MG", "25MG", "100MG", "500MG", "1G"],
+// `code` is how the supplier prints it in the catalogue number; the rest is structured.
+interface Pack {
+  code: string;
+  label: string;
+  amount: number;
+  unit: Unit;
+}
+const mass = (amount: number, unit: "µg" | "mg" | "g"): Pack => ({
+  code: `${amount}${unit === "µg" ? "UG" : unit.toUpperCase()}`,
+  label: `${amount} ${unit}`,
+  amount,
+  unit,
+});
+// A kit of N plates of 96 tests: amount is the TOTAL number of tests.
+const kit = (plates: number): Pack => ({
+  code: plates === 1 ? "96T" : `${plates}X96T`,
+  label: plates === 1 ? "96 tests" : `${plates} x 96 tests`,
+  amount: plates * 96,
+  unit: "test",
+});
+const PACK_SIZES: Record<ProductType, Pack[]> = {
+  antibody: [mass(25, "µg"), mass(100, "µg"), mass(400, "µg"), mass(1, "mg"), mass(5, "mg")],
+  protein: [mass(10, "µg"), mass(50, "µg"), mass(500, "µg"), mass(1, "mg"), mass(5, "mg")],
+  elisa: [kit(1), kit(2), kit(5), kit(10), kit(20)],
+  "small-molecule": [mass(5, "mg"), mass(25, "mg"), mass(100, "mg"), mass(500, "mg"), mass(1, "g")],
 };
 
 // Rough share of the catalogue per type.
@@ -118,8 +138,10 @@ export function generateCatalogue({ seed = 42, products = 3000 }: GenerateOption
     const variants: Variant[] = packs.map((pack, v) => ({
       sku: `${id}-${v + 1}`,
       // Hyphenated, as suppliers print them. Search normalises these.
-      catalogueNumber: `${baseNumber}-${pack}`,
-      packSize: pack,
+      catalogueNumber: `${baseNumber}-${pack.code}`,
+      packSize: pack.label,
+      amount: pack.amount,
+      unit: pack.unit,
     }));
 
     const channels = SUBSIDIARY_IDS.filter((c) => rng() < ASSORTMENT_RATE[c]);

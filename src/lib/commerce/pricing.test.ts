@@ -1,4 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
+import { getCatalogue } from "../catalogue";
+import { unitPrice } from "../units";
 import { getOffers } from "./pricing";
 
 const quick = { latencyMs: 0 };
@@ -11,6 +13,17 @@ describe("getOffers", () => {
     expect(uk.get("P000001-1")).toEqual(again.get("P000001-1"));
     expect(uk.get("P000001-1")?.currency).toBe("GBP");
     expect(de.get("P000001-1")?.currency).toBe("EUR");
+  });
+
+  it("prices bigger packs higher in total but lower per unit, in every subsidiary", async () => {
+    const product = getCatalogue().find((p) => p.variants.length === 5)!;
+    for (const channel of ["cambridge", "biomol", "nordic"] as const) {
+      const offers = await getOffers(channel, product.variants.map((v) => v.sku), quick);
+      const totals = product.variants.map((v) => offers.get(v.sku)!.price);
+      const perUnit = product.variants.map((v) => unitPrice(v, offers.get(v.sku)!.price).amount);
+      expect(totals).toEqual([...totals].sort((a, b) => a - b));
+      expect(perUnit).toEqual([...perUnit].sort((a, b) => b - a));
+    }
   });
 
   it("returns no prices (instead of throwing) when the service fails", async () => {

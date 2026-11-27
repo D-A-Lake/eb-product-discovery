@@ -16,6 +16,14 @@ describe("generateCatalogue", () => {
     }
   });
 
+  it("gives every variant a structured amount and unit, one kind of unit per product", () => {
+    const kindOf = (unit: string) => (unit === "test" ? "count" : "mass");
+    for (const p of catalogue) {
+      expect(p.variants.every((v) => v.amount > 0)).toBe(true);
+      expect(new Set(p.variants.map((v) => kindOf(v.unit))).size).toBe(1);
+    }
+  });
+
   it("keeps SKUs, catalogue numbers and slugs unique", () => {
     const skus = catalogue.flatMap((p) => p.variants.map((v) => v.sku));
     const cats = catalogue.flatMap((p) => p.variants.map((v) => v.catalogueNumber));

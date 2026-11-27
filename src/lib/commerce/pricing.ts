@@ -1,4 +1,6 @@
+import { getCatalogue } from "../catalogue";
 import { SUBSIDIARIES } from "../subsidiaries";
+import { baseAmount } from "../units";
 import type { SubsidiaryId } from "../types";
 
 // Price and stock, per subsidiary and per SKU. This is deliberately a different
@@ -42,13 +44,27 @@ function hash(text: string): number {
 // Rough fixed FX rates from GBP, for mock data only.
 const FX = { GBP: 1, EUR: 1.17, SEK: 13.4 } as const;
 
+// How much a pack costs relative to the product's smallest pack. Price grows with
+// amount^0.8, so a pack 10x the size costs about 6x: more in total, less per unit
+// (a bulk discount). Looked up from the catalogue because, like in Medusa, a price
+// belongs to a variant.
+const BULK_EXPONENT = 0.8;
+const globalForScale = globalThis as unknown as { __packScale?: Map<string, number> };
+function packScale(sku: string): number {
+  globalForScale.__packScale ??= new Map(
+    getCatalogue().flatMap((p) => p.variants.map((v) => [v.sku, (baseAmount(v) / baseAmount(p.variants[0])) ** BULK_EXPONENT] as const)),
+  );
+  return globalForScale.__packScale.get(sku) ?? 1;
+}
+
 function mockOffer(channel: SubsidiaryId, sku: string): Offer {
   const { currency } = SUBSIDIARIES[channel];
-  const packIndex = Number(sku.match(/-(\d+)$/)?.[1] ?? 1); // bigger pack, higher price
-  const basePrice = 25 + (hash(sku) % 40000) / 100;
-  // Each subsidiary prices independently, so it is not just an FX conversion.
-  const subsidiaryFactor = 0.92 + (hash(`${channel}|${sku}`) % 17) / 100;
-  const price = basePrice * (1 + (packIndex - 1) * 1.6) * FX[currency] * subsidiaryFactor;
+  const productKey = sku.replace(/-\d+$/, ""); // SKU without its pack suffix
+  const basePrice = 25 + (hash(productKey) % 40000) / 100;
+  // Each subsidiary prices independently, so it is not just an FX conversion. The
+  // factor is per product (not per pack) so per-unit prices fall consistently.
+  const subsidiaryFactor = 0.92 + (hash(`${channel}|${productKey}`) % 17) / 100;
+  const price = basePrice * packScale(sku) * FX[currency] * subsidiaryFactor;
   const stock = hash(`stock|${channel}|${sku}`) % 100;
   return {
     sku,
