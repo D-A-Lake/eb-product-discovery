@@ -2,7 +2,7 @@
 
 A small Next.js proof of concept for the Europa Biosite technical task: **search with variant grouping, catalogue-number lookup, product-type facets, and a product page with subsidiary-specific pricing**. It covers scenarios 1 to 5 of the brief in one flow.
 
-> Built with AI-assisted tooling (Claude Code) and reviewed by me, Dylan Lake. I can explain every file and decision.
+> Built with AI-assisted tooling (Claude Code) and reviewed by me.
 
 All data is **fictional and generated**. Subsidiary names are used as plausible examples only.
 
